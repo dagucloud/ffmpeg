@@ -1,0 +1,21 @@
+type: graph
+
+steps:
+  - id: make_tone
+    action: ffmpeg@v1
+    with:
+      overwrite: true
+      args: >-
+        -f lavfi -i sine=frequency=1000:duration=1 -c:a pcm_s16le "${DAG_RUN_ARTIFACTS_DIR}/tone.wav"
+
+  - id: inspect_tone
+    depends: [make_tone]
+    action: ffmpeg@v1
+    with:
+      command: ffprobe
+      args: >-
+        -v error -print_format json -show_format -show_streams "${DAG_RUN_ARTIFACTS_DIR}/tone.wav"
+
+  - id: print_probe
+    depends: [inspect_tone]
+    run: printf '%s\n' '${inspect_tone.outputs.stdout}'
